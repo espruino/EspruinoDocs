@@ -216,7 +216,7 @@ Your device is flashed.
 
 
 
-## Building Firmware
+### Building Firmware
 
 You can get the Espruino firmare from the [cutting-edge builds](https://www.espruino.com/binaries/travis/master/).
 Get the file ending in `_esp[32|32c3|32s3].[bin|tgz]`.
@@ -735,38 +735,17 @@ Current ESP32 modules are 4Mb.
 
 The result of all this is the following:
 
-|    Start | Length | Function                                                            |
-|---------:|-------:|:--------------------------------------------------------------------|
-| 0x000000 |    4KB | Secure Boot                                                         |
-| 0x008000 |    4KB | Bootloader                                                          |
-| 0x009000 |   16KB | nvs - esp-idf non-volatile storage area                             |
-| 0x00d000 |    8KB | otadata - esp-idf keeps track on which the current firmware to boot |
-| 0x010000 |  960KB | factory - the initial espruino firmware.                            |
-| 0x100000 |   64KB | js_code - the saved espruino interpreter and `E.setBootCode()`      |
-| 0x200000 | 1024KB | ota_0 - area for ota updates (not yet implemented)                  |
-| 0x300000 | 1024KB | 1Mb Flash Fat Filesystem                                            |
 
-This is defined in partitions_espruino.csv in the EspruinoBuildTools repository
+| Type | SubType | Offset | Size |
+| :--- | :--- | :--- | :--- |
+| nvs | data | 0x9000 | 0x6000 |
+| phy_init | data | 0xF000 | 0x1000 |
+| factory | app | 0x10000 | 2000K |
+| flash | data | 0x310000 | 64K |
+| storage | data | 0x320000 | 896K |
 
-The last 1Mb has been defined as a flash FAT filesystem. It needs to be initialised for first use - this does it in a safe way that won't delete existing files:
 
-```JavaScript
-try {
-  fs.readdirSync();
- } catch (e) { //'Uncaught Error: Unable to mount media : NO_FILESYSTEM'
-  console.log('Formatting FS - only need to do once');
-  E.flashFatFS({ format: true });
-}
-```
-
-you can then use the filesystem with fs or File objects:
-
-```JavaScript
-fs.writeFileSync('hello world.txt', 'This is the way the world ends\nHello World\nnot with a bang but a whimper.\n');
-fs.readFileSync('hello world.txt');
-```
-
----
+This is defined in partitions.csv in the EspruinoBuildTools repository. The last 896K has been defined for Espruini Storage.
 
 ### Further reading
 
