@@ -154,6 +154,8 @@ exports.connect = function(i2c, options) {
   a usage example and usually `APPEND_JSDOC: CHIP.js`.
 * `.js` files under `devices/`, `modules/` and `boards/` are all published as modules unless
   listed in `moduleignore`.
+* Modules that use hardware (including Bluetooth and Wifi) must be tested on *real* hardware. If
+they are not any PRs to the main EspruinoDocs repository are likely to be rejected.
 
 ## Examples (`examples/`)
 
