@@ -6,6 +6,9 @@ Minify Espruino Modules
 Will use offline closure compiler if it was installed
 or will use online compiler.
 
+Before that, private constants like `var C = { FOO : 1 }` are
+inlined (`C.FOO` -> `1`) - see `inlineConstants` in common.js
+
 */
 
 var JSEXTERNS_FILE = __dirname+"/espruino.externs";
@@ -13,6 +16,7 @@ var fs = require("fs");
 const os = require('os');
 const path = require('path');
 const child_process = require("child_process");
+const common = require("./common.js");
 
 var CLOSURE_JAR = path.join(__dirname, "..", "closure-compiler.jar");
 
@@ -37,6 +41,13 @@ var fileExterns = args[4];
 
 console.log("Minifying ",fileIn,"to",fileOut);
 var js = fs.readFileSync(fileIn).toString();
+
+// Closure doesn't always inline constants in SIMPLE mode, so do it ourselves
+if (!js.includes("MINIFY_WHITESPACE_ONLY")) {
+  js = common.inlineConstants(js, function(warning) {
+    console.warn("  Warning: "+warning.replace(/\n/g, "\n  "));
+  });
+}
 
 // check if advanced optimization is possible
 var advancedOptimisation = false;
