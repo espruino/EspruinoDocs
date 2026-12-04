@@ -67,6 +67,8 @@ Check out some of the [other modules](http://www.espruino.com/modules) for examp
 
   * Any constants and functions that are not public will be folded if it makes sense - saving space and making the library faster.
 
+  * Private constants in an object like `var C` above are replaced with their values (`C.MY` becomes `0x001`) and the object itself is removed. This only happens if `C` is defined at the top level of the module, every value in it is a number, string, boolean or `null`, and it's only ever used as `C.NAME` - if your code changes `C`, passes it to a function or uses `C[name]`, or if doing this would make the code bigger (eg. a long string used many times), it's left as it is. If you use a `C.NAME` that `C` doesn't define, you'll get a warning when the module is minified.
+
   * All comments will be removed.
 
  * Even if users don't use the minified version (maybe they copy the full version to a Micro SD card or reconfigure the Web IDE's defaults):
