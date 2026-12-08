@@ -13,6 +13,9 @@ which means your device can appear in Home Assistant with the [LED BLE integrati
 
 Once configured, a device running this library will appear in `http://homeassistant/config/integrations/dashboard` where it can be used alongside all your other devices.
 
+**Note:** there is now also the [BTHome Writable][../modules/BTHomeWritable.md] library which provides a much more
+flexible way to control your Espruino device from Home Assistant.
+
 * APPLOADER_APP: ha_led
 
 Usage
