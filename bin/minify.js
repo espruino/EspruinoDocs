@@ -13,19 +13,42 @@ var fs = require("fs");
 const os = require('os');
 const path = require('path');
 const child_process = require("child_process");
-
 var CLOSURE_JAR = path.join(__dirname, "..", "closure-compiler.jar");
 
 var args = process.argv.slice();
-var pretokenise = args.includes("--pretokenise");
-args = args.filter(a=>!a.startsWith("--"));
+// ---------------------- options
+var pretokenise = false;
+var constantFolding = false;
+// ---------------------- parse arguments
+args = args.filter(a=>{
+  if (a.startsWith("--")) {
+    if (a=="--pretokenise") pretokenise = true;
+    else if (a=="--constantFold") constantFolding = true;
+    else throw new Error("Unknown argument "+a);
+    return false;
+  }
+  return true;
+});
+
+// If needed load the relevant bits of EspruinoTools
+if (pretokenise || constantFolding) {
+  var Espruino = {
+    Config : { PRETOKENISE : pretokenise?2:0, CONSTANTFOLDING : constantFolding },
+    Core:{ Env : { getBoardData : () => ({}) } },
+    Plugins:{}
+  };
+  var acorn = require("acorn");
+  eval(fs.readFileSync(__dirname+"/../../EspruinoTools/core/utils.js").toString());
+  eval(fs.readFileSync(__dirname+"/../../EspruinoTools/plugins/pretokenise.js").toString());
+  eval(fs.readFileSync(__dirname+"/../../EspruinoTools/plugins/constantFolding.js").toString());
+}
 
 if (args.length!=4 && args.length!=5) {
   console.log(`
 USAGE:
-  node minify.js [--pretokenise] fileIn.js fileOut.min.js [fileIn.externs]
+  node minify.js [--pretokenise] [--constantFold] fileIn.js fileOut.min.js [fileIn.externs]
 
-  Note: if --pretokenise you'll need to clone https://github.com/espruino/EspruinoTools
+  Note: if --pretokenise or --constantFold you'll need to clone https://github.com/espruino/EspruinoTools
      at the same level as this EspruinoDocs repo
 `.trim());
   process.exit(1);
@@ -37,6 +60,11 @@ var fileExterns = args[4];
 
 console.log("Minifying ",fileIn,"to",fileOut);
 var js = fs.readFileSync(fileIn).toString();
+// if we need constant folding, do it first
+if (constantFolding) {
+  console.log("Constant Folding...");
+  js = Espruino.Plugins.ConstantFolding.constantFold(js);
+}
 
 // check if advanced optimization is possible
 var advancedOptimisation = false;
@@ -70,7 +98,7 @@ function closureOnline() {
     ['output_info','warnings'],
     ['warning_level','VERBOSE'],
     ['rewrite_polyfills',false],
-    ['js_code',js],
+    ['js_code', js],
     ['js_externs',jsExterns]
    //['language','ECMASCRIPT5_STRICT'],
   ];
@@ -189,14 +217,6 @@ function codeMinified(minified) {
   // if pretokenising, load in Espruino utils and pretokeniser
   if (pretokenise) {
     console.log("Pretokenising...");
-    var Espruino = {
-      Config : { PRETOKENISE : 2 },
-      Core:{ Env : { getBoardData : () => ({}) } },
-      Plugins:{}
-    };
-    var acorn = require("acorn");
-    eval(fs.readFileSync(__dirname+"/../../EspruinoTools/core/utils.js").toString());
-    eval(fs.readFileSync(__dirname+"/../../EspruinoTools/plugins/pretokenise.js").toString());
     minified = Espruino.Plugins.Pretokenise.tokenise(minified);
   }
   console.log("Complete!");
@@ -222,6 +242,7 @@ function unwrapSelfInvocation( wrappedJs ) {
     process.exit(1);
   }
 }
+
 
 // any other way to test for existence??
 if (!fs.existsSync(CLOSURE_JAR)) {
